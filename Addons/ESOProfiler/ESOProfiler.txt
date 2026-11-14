@@ -1,7 +1,7 @@
 ## Title: ESO Profiler
 ## Author: sirinsidiator & votan
-## APIVersion: 101044 101045
-## Version: 1.4.2
+## APIVersion: 101051 101052
+## Version: 1.4.3
 ## DependsOn: LibAsync>=20100 LibCustomMenu>=730
 ## SavedVariables: ESOProfiler_Export
 

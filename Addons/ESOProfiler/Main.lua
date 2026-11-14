@@ -635,11 +635,7 @@ function ESOProfiler_InitSortHeader(header, stringId, textAlignment, sortKey, so
 	ZO_SortHeader_Initialize(header, GetString(stringId), sortKey, sortOrder or ZO_SORT_ORDER_UP, textAlignment or TEXT_ALIGN_LEFT, "$(MEDIUM_FONT)|$(KB_18)|soft-shadow-thin")
 end
 
-function addon:Initialize()
-	self:InitializeWindow()
-	self:CreateJournalTab()
-	self:AddKeybind()
-
+function addon:SetupScene()
 	ESO_PROFILER_SCENE:RegisterCallback(
 		"StateChange",
 		function(oldState, newState)
@@ -650,6 +646,72 @@ function addon:Initialize()
 			end
 		end
 	)
+end
+
+do
+	local identifier = "ESO_PROFILER_TIMEOUT"
+	local function StopProfiler()
+		em:UnregisterForUpdate(identifier)
+		StopScriptProfiler()
+		if ESO_PROFILER_SCENE:IsShowing() then
+			addon:GenerateReport()
+		else
+			SCENE_MANAGER:Show(ESO_PROFILER_SCENE:GetName())
+		end
+	end
+	function addon:SetupSlashCommands()
+		SLASH_COMMANDS["/esoprofiler"] = function(args)
+			args = args or ""
+			-- start with or without timer, stop and show report, or just show report
+			if args:match("^start") then
+				if not self.profiling then
+					StartScriptProfiler()
+				end
+				if not self.profiling then
+					return
+				end
+				local timeout = args:match("^start%s+(%d+)$")
+				timeout = timeout and tonumber(timeout) or 0
+				if timeout == 0 then
+					return
+				end
+				d(string.format("Profiler will stop in %d seconds", timeout))
+				em:UnregisterForUpdate(identifier)
+				em:RegisterForUpdate(
+					identifier,
+					timeout * 1000,
+					function()
+						em:UnregisterForUpdate(identifier)
+						StopProfiler()
+					end
+				)
+			elseif args == "stop" then
+				if self.profiling then
+					StopProfiler()
+				end
+			elseif args == "export" then
+				self:Export()
+			elseif args == "help" or args == "/?" or args == "--help" then
+				d("ESOProfiler commands:")
+				d("/esoprofiler start [timeout] - start the profiler, optional timeout in seconds to stop and show report")
+				d("/esoprofiler stop - stop the profiler and show report")
+				d("/esoprofiler export - export the last report and reload ui")
+				d("/esoprofiler help - show this help")
+			elseif ESO_PROFILER_SCENE:IsShowing() then
+				SCENE_MANAGER:Hide(ESO_PROFILER_SCENE:GetName())
+			else
+				SCENE_MANAGER:Show(ESO_PROFILER_SCENE:GetName())
+			end
+		end
+	end
+end
+
+function addon:Initialize()
+	self:InitializeWindow()
+	self:CreateJournalTab()
+	self:AddKeybind()
+	self:SetupScene()
+	self:SetupSlashCommands()
 end
 
 do
