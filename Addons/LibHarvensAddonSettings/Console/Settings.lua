@@ -10,7 +10,7 @@ local Templates = {
 	[LibHarvensAddonSettings.ST_LABEL] = "ZO_GamepadOptionsLabelRow",
 	[LibHarvensAddonSettings.ST_SECTION] = "ZO_GamepadMenuEntryTemplateWithArrow",
 	[LibHarvensAddonSettings.ST_ICONPICKER] = "LibHarvensAddonSettingsGamepadIconPicker",
-	[LibHarvensAddonSettings.ST_ATLASICONPICKER] = "LibHarvensAddonSettingsGamepadAtlasIconPicker",
+	[LibHarvensAddonSettings.ST_ATLASICONPICKER] = "LibHarvensAddonSettingsGamepadAtlasIconPicker"
 }
 
 local currentSettings
@@ -71,7 +71,7 @@ local changeControlStateFunctions = {
 	[LibHarvensAddonSettings.ST_ATLASICONPICKER] = function(control, state)
 		SetNameControlState(control, state)
 		control:GetDropDown():SetSelectedFromParent(state)
-	end,
+	end
 }
 
 local updateControlFunctions = {
@@ -224,7 +224,7 @@ local updateControlFunctions = {
 		combobox:Commit()
 		combobox:SetSelectedIndex(combobox:FindIndexFromData({index = self.getFunction()}, combobox.equalityFunction) or self.default or 0, false, true)
 		combobox:SetOnSelectedDataChangedCallback(callback)
-	end,
+	end
 }
 
 local createControlFunctions = {
@@ -257,7 +257,7 @@ local createControlFunctions = {
 	end,
 	[LibHarvensAddonSettings.ST_ATLASICONPICKER] = function(self, lastControl)
 		LibHarvensAddonSettings.list:AddEntry(Templates[self.type], self)
-	end,
+	end
 }
 
 local cleanControlFunctions = {
@@ -293,7 +293,7 @@ local cleanControlFunctions = {
 	[LibHarvensAddonSettings.ST_ATLASICONPICKER] = function(self)
 		local combobox = self.control:GetDropDown()
 		combobox:SetOnSelectedDataChangedCallback(nil)
-	end,
+	end
 }
 
 local setupControlFunctions = {
@@ -394,7 +394,7 @@ local setupControlFunctions = {
 		self.default = params.default
 		self.ignoreDefault = params.ignoreDefault
 		self.disable = params.disable
-	end,
+	end
 }
 
 -----
@@ -573,7 +573,7 @@ function Settings_ParametricList:InitializeKeybindStripDescriptors()
 		[LibHarvensAddonSettings.ST_SLIDER] = true,
 		[LibHarvensAddonSettings.ST_DROPDOWN] = true,
 		[LibHarvensAddonSettings.ST_ICONPICKER] = true,
-		[LibHarvensAddonSettings.ST_ATLASICONPICKER] = true,
+		[LibHarvensAddonSettings.ST_ATLASICONPICKER] = true
 	}
 	local lastActiveInput
 	self.keybindStripDescriptor = {
@@ -1189,20 +1189,3 @@ local function OptionsWindowFragmentStateChange(oldState, newState)
 end
 
 MAIN_MENU_GAMEPAD_SCENE:RegisterCallback("StateChange", OptionsWindowFragmentStateChange)
-
-SecurePostHook(
-	COLOR_PICKER_GAMEPAD, -- Posthook the colour picker to allow users to adjust alpha values in addon colour pickers
-	"UpdateDirectionalInput",
-	function(self, deltaS)
-		local left = GetGamepadLeftTriggerMagnitude()
-		local right = GetGamepadRightTriggerMagnitude()
-		local currentAlpha = self.alphaSlider:GetValue()
-		local net = right - left
-		self.alphaSlider:SetValue(currentAlpha + net / 50)
-	end
-)
-
-COLOR_PICKER_GAMEPAD.alphaLabel:SetFont("ZoFontGamepad22") -- Currently the alpha label uses a PC fontdef so it doesn't load on console.
-COLOR_PICKER_GAMEPAD.alphaSlider:SetAnchor(TOP, COLOR_PICKER_GAMEPAD.alphaSlider:GetParent():GetNamedChild("ColorSelect"), BOTTOM, 0, 80)
-COLOR_PICKER_GAMEPAD.alphaLabel:ClearAnchors()
-COLOR_PICKER_GAMEPAD.alphaLabel:SetAnchor(RIGHT, COLOR_PICKER_GAMEPAD.alphaSlider, LEFT, -10, 0)

@@ -320,7 +320,9 @@ local createControlFunctions = {
 			self.control.texture:SetColor(self.getFunction())
 		end
 		self.control:GetNamedChild("ColorSection"):SetHandler("OnMouseUp", function()
-				COLOR_PICKER:Show(OnColorSet, self.getFunction())
+				-- The keyboard COLOR_PICKER dialog has no gamepadInfo and crashes when shown in gamepad mode
+				local picker = (IsInGamepadPreferredMode() and COLOR_PICKER_GAMEPAD) or COLOR_PICKER
+				picker:Show(OnColorSet, self.getFunction())
 			end)
 		return self.control
 	end,
