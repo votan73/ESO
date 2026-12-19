@@ -42,6 +42,13 @@ function AddonSettingsControl:New(callbackManager, type)
 	return object
 end
 
+--A removed row stops hearing the panel's other rows, so the panel lets go of it.
+function AddonSettingsControl:Unregister()
+	if self.callbackManager then
+		self.callbackManager:UnregisterCallback("ValueChanged", self.SettingValueChangedCallback, self)
+	end
+end
+
 function AddonSettingsControl:IsDisabled()
 	return (self.disable == true) or (type(self.disable) == "function" and self.disable())
 end
@@ -235,6 +242,16 @@ function AddonSettings:AddSettings(params, index, playAnimation)
 	return ret, indexes
 end
 
+--Unregisters the removed settings and refreshes the list, if anything was removed.
+local function UnregisterCallbacks(addonSettings, removedSettingsList, playAnimation)
+	if #removedSettingsList > 0 then
+		for i = 1, #removedSettingsList do
+			removedSettingsList[i]:Unregister()
+		end
+		addonSettings:RefreshAfterSettingsChange(playAnimation)
+	end
+end
+
 --removes up to count settings at index.
 --always refreshes list to ensure proper cleanup.
 function AddonSettings:RemoveSettings(index, count, playAnimation)
@@ -251,9 +268,7 @@ function AddonSettings:RemoveSettings(index, count, playAnimation)
 		table.insert(removedSettingsList, table.remove(self.settings, index))
 	end
 
-	if #removedSettingsList > 0 then
-		self:RefreshAfterSettingsChange(playAnimation)
-	end
+	UnregisterCallbacks(self, removedSettingsList, playAnimation)
 
 	return removedSettingsList
 end
@@ -263,16 +278,14 @@ end
 function AddonSettings:RemoveAllSettings(playAnimation)
 	self:CleanUpIfSelected()
 
-	local oldSettingsList = {}
+	local removedSettingsList = {}
 	while #self.settings > 0 do
-		table.insert(oldSettingsList, table.remove(self.settings, 1))
+		table.insert(removedSettingsList, table.remove(self.settings, 1))
 	end
 
-	if #oldSettingsList > 0 then
-		self:RefreshAfterSettingsChange(playAnimation)
-	end
+	UnregisterCallbacks(self, removedSettingsList, playAnimation)
 
-	return oldSettingsList
+	return removedSettingsList
 end
 
 --Find the index of the first setting made from these params.
@@ -285,9 +298,9 @@ function AddonSettings:GetIndexOf(setting, areParams)
 		setting = tempSetting
 	end
 
-	local isMatch = false
+	local foundIndex = nil
 	for index, existing in pairs(self.settings) do
-		isMatch = true
+		local isMatch = true
 		for k, v in pairs(setting) do
 			local t = type(v)
 			if t ~= "table" and t ~= "userdata" and existing[k] ~= v then
@@ -296,10 +309,16 @@ function AddonSettings:GetIndexOf(setting, areParams)
 			end
 		end
 		if isMatch then
-			return index
+			foundIndex = index
+			break
 		end
 	end
-	return nil
+
+	if areParams then
+		--The temporary setting registered itself on the callback manager in New().
+		setting:Unregister()
+	end
+	return foundIndex
 end
 
 function AddonSettings:Select()
